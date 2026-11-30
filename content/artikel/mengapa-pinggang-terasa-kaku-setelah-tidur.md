@@ -85,7 +85,7 @@ Tenaga medis dapat mengevaluasi gejala, riwayat kesehatan, dan faktor lain untuk
 
 Pinggang terasa kaku setelah tidur dapat dipengaruhi posisi tidur, ketegangan otot, aktivitas harian, [kondisi kasur](https://sanomatrassehat.com/artikel/kasur-amblas-penyebab-cara-mengatasi-dan-kapan-diganti), maupun faktor kesehatan. Kasur yang amblas atau tidak rata layak dievaluasi, tetapi tidak boleh langsung dianggap sebagai penyebab pasti. Jika keluhan menetap atau memburuk, pemeriksaan medis tetap menjadi langkah yang tepat.
 
-> ### Baca Juga: **[Upgrade Kasur: Solusi Membuat Kasur Lama Lebih Nyaman dan Menopang Tubuh](https://sanomatrassehat.com/artikel/upgrade-kasur-solusi-membuat-kasur-lama-lebih-nyaman-dan-menopang-tubuh)**
+> #### Baca Juga: **[Upgrade Kasur: Solusi Membuat Kasur Lama Lebih Nyaman dan Menopang Tubuh](https://sanomatrassehat.com/artikel/upgrade-kasur-solusi-membuat-kasur-lama-lebih-nyaman-dan-menopang-tubuh)**
 
 ## **FAQ**
 
