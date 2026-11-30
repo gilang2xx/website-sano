@@ -335,8 +335,10 @@ export function isKodeKunjunganAktif(): boolean {
 export function hurufKanal(ref: RefInfo | null | undefined): string {
   if (!ref) return "W";
   const source = String(ref.source || "").toLowerCase();
-  const berbayar = MEDIUM_BERBAYAR.has(String(ref.medium || "").toLowerCase());
-  if (source === "google") return berbayar ? "G" : "S";
+  const medium = String(ref.medium || "").toLowerCase();
+  const berbayar = MEDIUM_BERBAYAR.has(medium);
+  // "video" = iklan YouTube; berbayar hanya untuk google (sama dengan CRM).
+  if (source === "google") return berbayar || medium === "video" ? "G" : "S";
   if (source === "meta" || source === "facebook" || source === "fb") return berbayar ? "M" : "R";
   if (source === "ig" || source === "instagram") return berbayar ? "M" : "I";
   if (source === "tiktok") return berbayar ? "T" : "R";

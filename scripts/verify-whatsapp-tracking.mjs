@@ -340,6 +340,7 @@ const kunjungi = (search, referrer = '') => { window.location.search = search; d
     [{ source: 'ig', medium: 'social' }, 'I'], [{ source: 'instagram' }, 'I'], [{ source: 'facebook', medium: 'social' }, 'R'],
     [{ source: 'tiktok', medium: 'cpc' }, 'T'], [{ source: 'tiktok', medium: 'social' }, 'R'], [{ source: 'linktree', medium: 'referral' }, 'L'],
     [{ source: 'newsletter', medium: 'email' }, 'R'], [null, 'W'],
+    [{ source: 'google', medium: 'video' }, 'G'], [{ source: 'meta', medium: 'video' }, 'R'], [{ source: 'youtube', medium: 'video' }, 'R'],
   ];
   const salah = kasus.filter(([r, e]) => h(r) !== e).map(([r, e]) => `${JSON.stringify(r)}=>${h(r)}≠${e}`);
   ok(salah.length === 0, 'huruf kanal sesuai tabel desain v2 (G/M/T/I/S/L/R/W)', salah.join('; '));
