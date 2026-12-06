@@ -1,4 +1,4 @@
-import { getAdParams } from './attribution';
+import { getAdParams, kirimKlikIklanMeta } from './attribution';
 
 // Guard shared by every WhatsApp button so one real user click can never
 // push the click_whatsapp event to the dataLayer more than once, even if
@@ -43,6 +43,11 @@ export interface WhatsAppTrackingMeta {
   landingId?: string;
   /** `cold` | `warm` | `hot`. Hanya halaman landing. */
   audience?: string;
+  /**
+   * Hanya 4 landing iklan: kirim Meta `Contact` dengan `{ content_name }`
+   * (tanpa TikTok), terlepas dari `pixels`.
+   */
+  contactName?: string;
 }
 
 // Single source of truth for the WhatsApp click conversion event.
@@ -81,8 +86,13 @@ export function trackWhatsAppClick(eventLabel: string, meta: WhatsAppTrackingMet
 
   w.dataLayer = w.dataLayer || [];
   w.dataLayer.push(payload);
+  kirimKlikIklanMeta();
 
-  if (meta.pixels !== false) {
+  if (meta.contactName) {
+    if (w.fbq) {
+      w.fbq('track', 'Contact', { content_name: meta.contactName });
+    }
+  } else if (meta.pixels !== false) {
     if (w.fbq) {
       w.fbq('track', 'Contact');
     }

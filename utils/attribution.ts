@@ -360,6 +360,46 @@ function buatKode(huruf: string): string {
   return huruf + acak;
 }
 
+// ─── ID iklan Meta -> SANSS (bukan lewat pesan WA) ──────────────────────
+//
+// Saat klik WA dari sesi iklan Meta yang utm_content-nya ID iklan (angka),
+// kirim satu beacon { kode, adId, campaign, lp } supaya CRM bisa memetakan
+// "(Kode: M....)" di chat ke iklan Meta-nya. Kode = getVisitCode() yang sama
+// dengan yang ditempel buildWaHref. Tanpa data pribadi. Gagal = diam.
+const LP_KLIK_URL = "https://app.sanomatrassehat.com/api/lp/klik";
+
+export function kirimKlikIklanMeta(): void {
+  if (typeof window === "undefined" || !isKodeKunjunganAktif()) return;
+  try {
+    const ads = getAdParams();
+    const adId = ads.utm_content || "";
+    if (!/^\d{5,25}$/.test(adId)) return;
+    const source = String(getStoredRef()?.source || "").toLowerCase();
+    if (source === "google") return;
+    const meta = ["meta", "facebook", "fb"].includes(source)
+      || (ads.utm_source || "").toLowerCase() === "meta"
+      || ads.click_id_type === "fbclid";
+    if (!meta) return;
+    const kode = getVisitCode();
+    if (!kode) return;
+    const body = JSON.stringify({
+      kode,
+      adId,
+      campaign: (ads.utm_campaign || "").slice(0, 120),
+      lp: window.location.pathname.replace(/\/+$/, "") || "/",
+    });
+    let terkirim = false;
+    try {
+      terkirim = !!navigator.sendBeacon && navigator.sendBeacon(LP_KLIK_URL, new Blob([body], { type: "application/json" }));
+    } catch { /* sebagian browser menolak Blob JSON lintas-origin: pakai fetch */ }
+    if (!terkirim) {
+      fetch(LP_KLIK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, credentials: "omit" }).catch(() => {});
+    }
+  } catch {
+    // gagal diam-diam: tidak boleh mengganggu klik WA
+  }
+}
+
 /**
  * Kode kunjungan untuk pesan WA, atau null bila flag mati / selama
  * hydration (HTML statis harus identik dengan render pertama).

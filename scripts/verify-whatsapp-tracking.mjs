@@ -462,6 +462,57 @@ on.trackWhatsAppClick('Tanpa UTM', { pixels: false });
 ok(!Object.keys(window.dataLayer.filter((x) => x && x.event === 'click_whatsapp').pop()).some((k) => k.startsWith('utm_') || k === 'click_id_type'), 'tanpa UTM: tidak ada key utm_* / click_id_type');
 store.clear();
 
+// M1: beacon ID iklan Meta ke SANSS + Meta Contact landing (tanpa jaringan: sendBeacon/fetch di-stub)
+console.log('\n[M] Beacon ID iklan Meta + Contact landing');
+{
+  const beacons = [];
+  const fetches = [];
+  Object.defineProperty(globalThis, 'navigator', { value: { sendBeacon: (u, b) => { beacons.push([u, b]); return true; } }, configurable: true });
+  const fetchAsli = globalThis.fetch;
+  globalThis.fetch = (...a) => { fetches.push(a); return Promise.resolve({ ok: false, status: 404 }); };
+  const klik = (meta = {}) => { reset(); beacons.length = 0; fetches.length = 0; on.trackWhatsAppClick('LP Uji', { pixels: false, ...meta }); };
+  const isi = async () => JSON.parse(await beacons[0][1].text());
+
+  store.clear(); window.location.pathname = '/kasur-orthopedic/';
+  kunjungi('?utm_source=meta&utm_medium=cpc&utm_campaign=tes&utm_content=120200000000000001');
+  klik({ contactName: 'Kasur Orthopedic' });
+  const kode = KODE_RE.exec(teks(on.buildWaHref('Halo')))?.[1];
+  ok(beacons.length === 1 && beacons[0][0] === 'https://app.sanomatrassehat.com/api/lp/klik' && beacons[0][1].type === 'application/json', 'meta + utm_content angka: tepat 1 beacon JSON ke /api/lp/klik');
+  const b = await isi();
+  ok(b.kode === kode && kode?.[0] === 'M' && b.adId === '120200000000000001' && b.campaign === 'tes' && b.lp === '/kasur-orthopedic' && Object.keys(b).length === 4, 'beacon: kode sama dengan pesan (M....), adId, campaign, lp tanpa garis miring akhir', JSON.stringify(b));
+  ok(calls.fbq.length === 1 && calls.fbq[0][1] === 'Contact' && calls.fbq[0][2]?.content_name === 'Kasur Orthopedic' && calls.ttq.length === 0, 'landing: tepat 1 Meta Contact {content_name}, TikTok tidak');
+  on.trackWhatsAppClick('LP Uji', { pixels: false, contactName: 'Kasur Orthopedic' });
+  ok(beacons.length === 1 && calls.fbq.length === 1 && events().length === 1, 'klik ganda dalam 800 ms: tetap 1 beacon / 1 Contact / 1 event');
+
+  // sendBeacon ditolak -> fetch keepalive; error tidak bocor
+  Object.defineProperty(globalThis, 'navigator', { value: { sendBeacon: () => { throw new Error('x'); } }, configurable: true });
+  klik();
+  ok(fetches.length === 1 && fetches[0][1].keepalive === true && fetches[0][1].method === 'POST' && events().length === 1, 'sendBeacon gagal: fallback 1 fetch keepalive, klik tetap tercatat');
+  globalThis.fetch = () => { throw new Error('jaringan'); };
+  let aman = true; try { klik(); } catch { aman = false; }
+  ok(aman && events().length === 1, 'fetch melempar error: diam, event tetap 1');
+  globalThis.fetch = (...a) => { fetches.push(a); return Promise.resolve({ ok: false, status: 404 }); };
+  Object.defineProperty(globalThis, 'navigator', { value: { sendBeacon: (u, bb) => { beacons.push([u, bb]); return true; } }, configurable: true });
+
+  // fbclid saja + utm_content angka -> beacon
+  store.clear(); kunjungi('?fbclid=UJI&utm_content=98765'); klik();
+  ok(beacons.length === 1 && (await isi()).campaign === '', 'fbclid + utm_content angka: beacon, campaign kosong');
+  // tanpa kirim: utm_content bukan angka / terlalu pendek / Google / tanpa parameter / organik
+  const tanpa = [
+    ['?utm_source=meta&utm_medium=cpc&utm_content=iklan-a', 'utm_content bukan angka'],
+    ['?utm_source=meta&utm_medium=cpc&utm_content=1234', 'utm_content < 5 digit'],
+    ['?gclid=x&utm_source=google&utm_medium=cpc', 'Google'],
+    ['?gclid=x&utm_source=google&utm_medium=cpc&utm_content=120200000000000001', 'Google dengan utm_content angka'],
+    ['', 'tanpa parameter'],
+  ];
+  for (const [q, label] of tanpa) {
+    store.clear(); kunjungi(q); klik({ contactName: 'Service Kasur' });
+    ok(beacons.length === 0 && fetches.length === 0 && events().length === 1 && calls.fbq.length === 1, `tanpa beacon: ${label} (Contact & event tetap 1)`);
+  }
+  globalThis.fetch = fetchAsli;
+  store.clear(); window.location.pathname = '/uji-lokal';
+}
+
 // ── Penundaan tag pihak ketiga di landing (scripts/prerender.mjs) ──
 console.log('\n[L4] Penundaan tag pihak ketiga (landing)');
 {
@@ -469,7 +520,10 @@ console.log('\n[L4] Penundaan tag pihak ketiga (landing)');
   const kit = fs.readFileSync(path.join(ROOT, 'components/landing/LandingKit.tsx'), 'utf8');
   const waBtn = kit.slice(kit.indexOf('export const WaButton'), kit.indexOf('export const HeroWaButton'));
   ok(/target="_blank"/.test(waBtn), 'WaButton landing target="_blank" (halaman tetap hidup setelah klik, tag boleh ditunda)');
-  ok(!/pixels/.test(waBtn), 'WaButton landing tidak mengubah default pixels (Meta/TikTok tidak dipicu klik WA, sama seperti sebelumnya)');
+  ok(!/pixels/.test(waBtn), 'WaButton landing tidak mengubah default pixels (TikTok tidak dipicu klik WA, sama seperti sebelumnya)');
+  ok(/contactName=\{lp \? CONTACT_NAME\[lp\.landingId\]/.test(waBtn), 'WaButton landing: Meta Contact lewat contactName per landing');
+  const names = { 'LP-COLD-A': 'Kasur Orthopedic', 'LP-WARM-B': 'Kasur Orthopedic Banding', 'LP-HOT-A': 'Service Kasur', 'LP-KASUR-SEHAT': 'Kasur Sehat' };
+  ok(Object.entries(names).every(([id, n]) => kit.includes(`'${id}': '${n}'`)), 'content_name 4 landing sesuai');
   const ev = (pre.match(/const DEFER_LOADER = `\(function\(\)\{var d=0,E=\[([^\]]*)\]/) || [])[1] || '';
   for (const e of ['pointerdown', 'touchstart', 'scroll', 'keydown', 'click']) ok(ev.includes(`'${e}'`), `loader tag: pemicu ${e}`);
   const ms = Number((pre.match(/const DEFER_TAGS_MS = (\d+)/) || [])[1]);

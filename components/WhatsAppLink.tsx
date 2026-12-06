@@ -24,6 +24,8 @@ export interface WhatsAppLinkProps extends AnchorProps {
   /** Hanya halaman landing: ikut dikirim di event click_whatsapp. */
   landingId?: string;
   audience?: string;
+  /** Hanya 4 landing iklan: Meta `Contact` dengan content_name ini. */
+  contactName?: string;
 }
 
 /**
@@ -42,6 +44,7 @@ const WhatsAppLink: React.FC<WhatsAppLinkProps> = ({
   pixels = false,
   landingId,
   audience,
+  contactName,
   onClick,
   children,
   ...anchorProps
@@ -53,6 +56,7 @@ const WhatsAppLink: React.FC<WhatsAppLinkProps> = ({
     pixels,
     landingId,
     audience,
+    contactName,
   });
 
   return (

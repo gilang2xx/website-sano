@@ -101,6 +101,14 @@ export const Reveal: React.FC<{ children: React.ReactNode; className?: string; d
 /** Identitas halaman landing: parameter landing_id/audience di event click_whatsapp. Tidak ditulis ke teks WA yang dilihat customer. */
 const LandingCtx = createContext<{ landingId: string; audience: string } | null>(null);
 
+/** content_name Meta `Contact` per landing (Meta Ads: optimasi & laporan per LP). */
+const CONTACT_NAME: Record<string, string> = {
+  'LP-COLD-A': 'Kasur Orthopedic',
+  'LP-WARM-B': 'Kasur Orthopedic Banding',
+  'LP-HOT-A': 'Service Kasur',
+  'LP-KASUR-SEHAT': 'Kasur Sehat',
+};
+
 export const LandingShell: React.FC<{ children: React.ReactNode; landingId: string; audience: 'cold' | 'warm' | 'hot' }> = ({ children, landingId, audience }) => {
   const location = useLocation();
   useEffect(() => { captureAdReferral(); }, [location]);
@@ -170,6 +178,7 @@ export const WaButton: React.FC<Omit<WaProps, 'label'> & { label: React.ReactNod
     placement={placement}
     landingId={lp?.landingId}
     audience={lp?.audience}
+    contactName={lp ? CONTACT_NAME[lp.landingId] : undefined}
     data-wa="1"
     target="_blank"
     rel="noopener noreferrer"
