@@ -330,8 +330,8 @@ const KODE_RE = /\(Kode: ([GMTISLRW][ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4})\)$/;
 const teks = (href) => new URL(href).searchParams.get('text');
 globalThis.document = { referrer: '', querySelectorAll: () => [] };
 const kunjungi = (search, referrer = '') => { window.location.search = search; document.referrer = referrer; on.captureAdReferral(); };
-// Tes K sampai M memeriksa bentuk kode TERLIHAT, yaitu yang dipakai perangkat Apple (blok N menguji Android/desktop).
-Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' }, configurable: true });
+// Tes K sampai M memeriksa bentuk kode TERLIHAT, yaitu cadangan saat UA tak terbaca (blok N menguji Android/desktop/Apple).
+Object.defineProperty(globalThis, 'navigator', { value: undefined, configurable: true });
 
 // K1: tabel huruf kanal
 {
@@ -545,7 +545,7 @@ console.log('\n[M] Beacon ID iklan Meta + Contact landing');
   store.clear(); window.location.pathname = '/uji-lokal';
 }
 
-// N: kode kunjungan di DALAM tag tak terlihat untuk Android/desktop; hanya perangkat Apple (dan UA tak dikenal) yang melihat "(Kode: ...)"
+// N: kode kunjungan di DALAM tag tak terlihat: gaya zero-width untuk Android/desktop, gaya LRM/RLM+variation selector untuk Apple; hanya UA tak terbaca yang melihat "(Kode: ...)"
 console.log('\n[N] Kode di tag tak terlihat (non-Apple) vs kode terlihat (Apple)');
 {
   const UA = {
@@ -558,17 +558,23 @@ console.log('\n[N] Kode di tag tak terlihat (non-Apple) vs kode terlihat (Apple)
   const pakaiUA = (ua) => Object.defineProperty(globalThis, 'navigator', { value: ua === undefined ? undefined : { userAgent: ua }, configurable: true });
   const ALFA = 'abcdefghijklmnopqrstuvwxyz0123456789-';
   // Pembaca payload tak terlihat (sama dengan decodePayload di CRM): simbol 63 = pemisah tag | kode
-  const bacaTak = (text) => {
-    const a = text.indexOf('‍‍'); if (a === -1) return null;
-    const b = text.indexOf('⁠⁠', a + 2); if (b === -1) return null;
+  const GAYA = {
+    standar: { b0: '​', b1: '‌', start: '‍‍', end: '⁠⁠' },
+    apple: { b0: '‎', b1: '‏', start: '︀︀', end: '︁︁' },
+  };
+  const bacaTak = (text, gaya = 'standar') => {
+    const g = GAYA[gaya];
+    const a = text.indexOf(g.start); if (a === -1) return null;
+    const b = text.indexOf(g.end, a + 2); if (b === -1) return null;
     const p = text.slice(a + 2, b); let tag = '', kode = '', sesudah = false;
     for (let i = 0; i < p.length; i += 6) {
-      const idx = parseInt([...p.slice(i, i + 6)].map((c) => (c === '‌' ? '1' : '0')).join(''), 2);
+      const idx = parseInt([...p.slice(i, i + 6)].map((c) => (c === g.b1 ? '1' : '0')).join(''), 2);
       if (idx === 63 && !sesudah) { sesudah = true; continue; }
       if (sesudah) kode += ALFA[idx]; else tag += ALFA[idx];
     }
     return { tag, kode: kode ? kode.toUpperCase() : null };
   };
+  const APPLE_SAJA = /^[‎‏︀︁]+$/;
   const pesan = (base = 'Halo Sano') => teks(on.buildWaHref(base));
   const VIDEO = '?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=penonton-channel';
 
@@ -582,12 +588,21 @@ console.log('\n[N] Kode di tag tak terlihat (non-Apple) vs kode terlihat (Apple)
   pakaiUA(UA.android); store.clear(); kunjungi('?utm_source=meta&utm_medium=cpc&utm_campaign=tes&utm_content=120200000000000001');
   { const t = pesan(); const kode = on.getVisitCode(); ok(bacaTak(t)?.kode === kode && kode?.[0] === 'M' && !t.includes('Kode:'), 'Android Meta: kode M di dalam tag'); }
 
-  for (const [nama, ua] of [['iPhone', UA.iphone], ['iPad', UA.ipad], ['Mac', UA.mac], ['UA kosong (navigator tak ada)', undefined]]) {
+  for (const [nama, ua] of [['iPhone', UA.iphone], ['iPad', UA.ipad], ['Mac', UA.mac]]) {
     pakaiUA(ua); store.clear(); kunjungi(VIDEO);
-    const t = pesan(); const kode = on.getVisitCode(); const isi = bacaTak(t);
-    ok(KODE_RE.exec(t)?.[1] === kode && kode?.[0] === 'G', `${nama}: kode terlihat di ujung pesan (cadangan tahan iPhone)`, t);
-    ok(isi?.tag === 'google-video-yt-lead' && isi?.kode === null, `${nama}: tag tak terlihat tetap ada, tanpa kode di dalamnya`);
+    const t = pesan(); const kode = on.getVisitCode(); const isi = bacaTak(t, 'apple');
+    ok(!t.includes('Kode:'), `${nama}: pesan tanpa "(Kode: ...)" terlihat`, t);
+    ok(isi?.tag === 'google-video-yt-lead' && isi?.kode === kode && kode?.[0] === 'G', `${nama}: tag gaya Apple membawa kode yang sama dengan getVisitCode (G)`, JSON.stringify(isi) + ' ' + kode);
+    ok(bacaTak(t) === null, `${nama}: tidak memakai zero-width gaya Android (dibuang WhatsApp iOS)`);
+    const ekor = t.slice('Halo Sano'.length);
+    ok(t.startsWith('Halo Sano') && APPLE_SAJA.test(ekor), `${nama}: setelah pesan dasar hanya ada karakter yang lolos uji iPhone (LRM/RLM/FE00/FE01)`);
   }
+  pakaiUA(UA.iphone); store.clear(); kunjungi('');
+  ok(pesan('Halo Sano') === 'Halo Sano', 'iPhone organik tanpa sumber: pesan persis pesan dasar (tanpa kode W, tanpa tag)');
+  pakaiUA(UA.iphone); store.clear(); kunjungi('', 'https://www.google.com/');
+  { const t = pesan(); const kode = on.getVisitCode(); ok(kode?.[0] === 'S' && bacaTak(t, 'apple')?.kode === kode && !t.includes('Kode:'), 'iPhone organik Google: kode S di dalam tag gaya Apple'); }
+  pakaiUA(undefined); store.clear(); kunjungi(VIDEO);
+  { const t = pesan(); const kode = on.getVisitCode(); ok(KODE_RE.exec(t)?.[1] === kode && kode?.[0] === 'G', 'UA kosong (navigator tak ada): kode terlihat di ujung pesan (cadangan)', t); ok(bacaTak(t)?.kode === null, 'UA kosong: tag tak terlihat tetap ada, tanpa kode di dalamnya'); }
 
   pakaiUA(UA.android); store.clear(); kunjungi('');
   ok(pesan('Halo Sano') === 'Halo Sano', 'Android organik tanpa sumber: pesan persis pesan dasar (tanpa kode W, tanpa tag)');

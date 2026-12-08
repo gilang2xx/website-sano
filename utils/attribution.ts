@@ -205,7 +205,7 @@ export function endAttributionHydration(): void {
     try {
       const url = new URL(a.href);
       const text = url.searchParams.get("text");
-      if (text === null || text.includes(START_MARK) || text.includes(KODE_PREFIX)) return;
+      if (text === null || text.includes(GAYA_STANDAR.start) || text.includes(GAYA_APPLE.start) || text.includes(KODE_PREFIX)) return;
       a.href = buildWaHref(text, url.pathname.replace(/^\//, ""));
     } catch {
       // href tak bisa di-parse -- biarkan apa adanya.
@@ -269,46 +269,59 @@ export function getRefTag(): string | null {
 // buka file ini, dan gampang dicocokkan manual dengan versi decode di
 // backend/src/services/leadAttribution.js.
 const REF_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789-";
-const BIT0 = String.fromCharCode(0x200b);                             // ZERO WIDTH SPACE     -> bit 0
-const BIT1 = String.fromCharCode(0x200c);                             // ZERO WIDTH NON-JOINER -> bit 1
-const START_MARK = String.fromCharCode(0x200d) + String.fromCharCode(0x200d); // ZERO WIDTH JOINER x2 -> penanda mulai
-const END_MARK = String.fromCharCode(0x2060) + String.fromCharCode(0x2060);   // WORD JOINER x2       -> penanda selesai
+const kar = (...kode: number[]) => kode.map((k) => String.fromCharCode(k)).join("");
+
+// Dua "gaya" karakter, susunan payload sama (6 bit per simbol). HARUS SAMA dengan GAYA di CRM.
+//  - standar (Android/desktop): zero-width 200B/200C, penanda 200D x2 .. 2060 x2.
+//  - apple (iPhone/iPad/Mac): WhatsApp iOS membuang zero-width, tetapi LRM/RLM (200E/200F) dan
+//    variation selector FE00/FE01 lolos (uji iPhone asli, 9 Des 2026, 8 kandidat).
+//    Bit 0/1 = LRM/RLM, penanda mulai = FE00 x2, selesai = FE01 x2.
+type GayaTag = { bit0: string; bit1: string; start: string; end: string };
+const GAYA_STANDAR: GayaTag = { bit0: kar(0x200b), bit1: kar(0x200c), start: kar(0x200d, 0x200d), end: kar(0x2060, 0x2060) };
+const GAYA_APPLE: GayaTag = { bit0: kar(0x200e), bit1: kar(0x200f), start: kar(0xfe00, 0xfe00), end: kar(0xfe01, 0xfe01) };
 
 // Simbol ke-63 (111111) di luar REF_ALPHABET = pemisah tag | kode kunjungan. Disamakan dengan
 // decodePayload di CRM (leadAttribution.js). Payload tanpa pemisah = format lama.
 const SIMBOL_PEMISAH = 63;
 
-function simbolKeBit(idx: number): string {
+function simbolKeBit(idx: number, g: GayaTag): string {
   let out = "";
-  for (const bit of idx.toString(2).padStart(6, "0")) out += bit === "1" ? BIT1 : BIT0;
+  for (const bit of idx.toString(2).padStart(6, "0")) out += bit === "1" ? g.bit1 : g.bit0;
   return out;
 }
 
-function encodeInvisibleTag(tag: string, kode?: string): string {
+function encodeInvisibleTag(tag: string, kode: string | undefined, g: GayaTag): string {
   let payload = "";
   for (const ch of tag) {
     const idx = REF_ALPHABET.indexOf(ch);
     if (idx === -1) continue; // karakter di luar alfabet -- lewati, jangan gagal total
-    payload += simbolKeBit(idx);
+    payload += simbolKeBit(idx, g);
   }
   if (kode) {
-    payload += simbolKeBit(SIMBOL_PEMISAH);
+    payload += simbolKeBit(SIMBOL_PEMISAH, g);
     for (const ch of kode.toLowerCase()) {
       const idx = REF_ALPHABET.indexOf(ch);
-      if (idx !== -1) payload += simbolKeBit(idx);
+      if (idx !== -1) payload += simbolKeBit(idx, g);
     }
   }
-  return START_MARK + payload + END_MARK;
+  return g.start + payload + g.end;
+}
+
+function bacaUA(): string {
+  return typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
 }
 
 /**
- * Kode terlihat "(Kode: ...)" hanya untuk perangkat Apple (iPhone/iPad/Mac) dan UA yang tak
- * terbaca: di sana tag tak terlihat pernah hilang (uji 16 Nov 2026). Perangkat lain membawa
- * kode di dalam tag tak terlihat, jadi customer tidak melihat apa-apa.
+ * Kode terlihat "(Kode: ...)" hanya bila UA tak terbaca (tidak bisa memilih gaya tag, jadi tetap
+ * ada cadangan terlihat). Perangkat yang dikenal membawa kode di dalam tag tak terlihat.
  */
 function pakaiKodeTerlihat(): boolean {
-  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  return !ua || /iPhone|iPad|iPod|Macintosh/i.test(ua);
+  return !bacaUA();
+}
+
+/** Apple (iPhone/iPad/Mac; iPadOS Safari mengaku Macintosh) memakai gaya yang lolos WhatsApp iOS. */
+function gayaTag(): GayaTag {
+  return /iPhone|iPad|iPod|Macintosh/i.test(bacaUA()) ? GAYA_APPLE : GAYA_STANDAR;
 }
 
 /**
@@ -322,7 +335,7 @@ export function buildWaHref(baseMessage: string, phone: string = "6285187283900"
   const kode = getVisitCode();
   const tag = getRefTag();
   const terlihat = !!kode && pakaiKodeTerlihat();
-  let pesan = tag ? `${baseMessage}${encodeInvisibleTag(tag, terlihat ? undefined : kode ?? undefined)}` : baseMessage;
+  let pesan = tag ? `${baseMessage}${encodeInvisibleTag(tag, terlihat ? undefined : kode ?? undefined, gayaTag())}` : baseMessage;
   if (terlihat && !baseMessage.includes(KODE_PREFIX)) pesan += ` ${KODE_PREFIX}${kode})`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(pesan)}`;
 }
