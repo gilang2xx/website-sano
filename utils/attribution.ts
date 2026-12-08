@@ -403,13 +403,9 @@ export function kirimKlikIklanLp(): void {
       campaign: (ads.utm_campaign || "").slice(0, 120),
       lp: window.location.pathname.replace(/\/+$/, "") || "/",
     });
-    let terkirim = false;
-    try {
-      terkirim = !!navigator.sendBeacon && navigator.sendBeacon(LP_KLIK_URL, new Blob([body], { type: "application/json" }));
-    } catch { /* sebagian browser menolak Blob JSON lintas-origin: pakai fetch */ }
-    if (!terkirim) {
-      fetch(LP_KLIK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, credentials: "omit" }).catch(() => {});
-    }
+    // Bukan sendBeacon: JSON lintas-origin memicu preflight OPTIONS, dan POST-nya hilang
+    // saat halaman langsung pindah ke WhatsApp. fetch keepalive tetap jalan setelah pindah.
+    fetch(LP_KLIK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, credentials: "omit" }).catch(() => {});
   } catch {
     // gagal diam-diam: tidak boleh mengganggu klik WA
   }

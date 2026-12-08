@@ -462,7 +462,7 @@ on.trackWhatsAppClick('Tanpa UTM', { pixels: false });
 ok(!Object.keys(window.dataLayer.filter((x) => x && x.event === 'click_whatsapp').pop()).some((k) => k.startsWith('utm_') || k === 'click_id_type'), 'tanpa UTM: tidak ada key utm_* / click_id_type');
 store.clear();
 
-// M1: beacon ID iklan Meta ke SANSS + Meta Contact landing (tanpa jaringan: sendBeacon/fetch di-stub)
+// M1: beacon ID iklan Meta ke SANSS + Meta Contact landing (tanpa jaringan: fetch di-stub; sendBeacon harus TIDAK dipakai)
 console.log('\n[M] Beacon ID iklan Meta + Contact landing');
 {
   const beacons = [];
@@ -471,32 +471,29 @@ console.log('\n[M] Beacon ID iklan Meta + Contact landing');
   const fetchAsli = globalThis.fetch;
   globalThis.fetch = (...a) => { fetches.push(a); return Promise.resolve({ ok: false, status: 404 }); };
   const klik = (meta = {}) => { reset(); beacons.length = 0; fetches.length = 0; on.trackWhatsAppClick('LP Uji', { pixels: false, ...meta }); };
-  const isi = async () => JSON.parse(await beacons[0][1].text());
+  const isi = async () => JSON.parse(fetches[0][1].body);
 
   store.clear(); window.location.pathname = '/kasur-orthopedic/';
   kunjungi('?utm_source=meta&utm_medium=cpc&utm_campaign=tes&utm_content=120200000000000001');
   klik({ contactName: 'Kasur Orthopedic' });
   const kode = KODE_RE.exec(teks(on.buildWaHref('Halo')))?.[1];
-  ok(beacons.length === 1 && beacons[0][0] === 'https://app.sanomatrassehat.com/api/lp/klik' && beacons[0][1].type === 'application/json', 'meta + utm_content angka: tepat 1 beacon JSON ke /api/lp/klik');
+  ok(fetches.length === 1 && fetches[0][0] === 'https://app.sanomatrassehat.com/api/lp/klik' && fetches[0][1].method === 'POST' && fetches[0][1].keepalive === true && fetches[0][1].headers['Content-Type'] === 'application/json', 'meta + utm_content angka: tepat 1 fetch keepalive POST JSON ke /api/lp/klik');
+  ok(beacons.length === 0, 'sendBeacon tidak dipakai (JSON lintas-origin kena preflight, POST hilang saat halaman pindah ke WhatsApp)');
   const b = await isi();
   ok(b.kode === kode && kode?.[0] === 'M' && b.adId === '120200000000000001' && b.campaign === 'tes' && b.lp === '/kasur-orthopedic' && Object.keys(b).length === 4, 'beacon: kode sama dengan pesan (M....), adId, campaign, lp tanpa garis miring akhir', JSON.stringify(b));
   ok(calls.fbq.length === 1 && calls.fbq[0][1] === 'Contact' && calls.fbq[0][2]?.content_name === 'Kasur Orthopedic' && calls.ttq.length === 0, 'landing: tepat 1 Meta Contact {content_name}, TikTok tidak');
   on.trackWhatsAppClick('LP Uji', { pixels: false, contactName: 'Kasur Orthopedic' });
-  ok(beacons.length === 1 && calls.fbq.length === 1 && events().length === 1, 'klik ganda dalam 800 ms: tetap 1 beacon / 1 Contact / 1 event');
+  ok(fetches.length === 1 && calls.fbq.length === 1 && events().length === 1, 'klik ganda dalam 800 ms: tetap 1 beacon / 1 Contact / 1 event');
 
-  // sendBeacon ditolak -> fetch keepalive; error tidak bocor
-  Object.defineProperty(globalThis, 'navigator', { value: { sendBeacon: () => { throw new Error('x'); } }, configurable: true });
-  klik();
-  ok(fetches.length === 1 && fetches[0][1].keepalive === true && fetches[0][1].method === 'POST' && events().length === 1, 'sendBeacon gagal: fallback 1 fetch keepalive, klik tetap tercatat');
+  // fetch gagal -> error tidak bocor
   globalThis.fetch = () => { throw new Error('jaringan'); };
   let aman = true; try { klik(); } catch { aman = false; }
   ok(aman && events().length === 1, 'fetch melempar error: diam, event tetap 1');
   globalThis.fetch = (...a) => { fetches.push(a); return Promise.resolve({ ok: false, status: 404 }); };
-  Object.defineProperty(globalThis, 'navigator', { value: { sendBeacon: (u, bb) => { beacons.push([u, bb]); return true; } }, configurable: true });
 
   // fbclid saja + utm_content angka -> beacon
   store.clear(); kunjungi('?fbclid=UJI&utm_content=98765'); klik();
-  ok(beacons.length === 1 && (await isi()).campaign === '', 'fbclid + utm_content angka: beacon, campaign kosong');
+  ok(fetches.length === 1 && (await isi()).campaign === '', 'fbclid + utm_content angka: beacon, campaign kosong');
   // tanpa kirim: utm_content bukan angka / terlalu pendek / Google / tanpa parameter / organik
   const tanpa = [
     ['?utm_source=meta&utm_medium=cpc&utm_content=iklan-a', 'utm_content bukan angka'],
@@ -516,13 +513,13 @@ console.log('\n[M] Beacon ID iklan Meta + Contact landing');
   kunjungi('?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=Penonton-Channel');
   klik();
   const kodeG = KODE_RE.exec(teks(on.buildWaHref('Halo')))?.[1];
-  ok(beacons.length === 1 && beacons[0][0] === 'https://app.sanomatrassehat.com/api/lp/klik' && beacons[0][1].type === 'application/json', 'google video + utm_content: tepat 1 beacon JSON ke /api/lp/klik');
+  ok(fetches.length === 1 && fetches[0][0] === 'https://app.sanomatrassehat.com/api/lp/klik' && fetches[0][1].keepalive === true && beacons.length === 0, 'google video + utm_content: tepat 1 fetch keepalive JSON ke /api/lp/klik, tanpa sendBeacon');
   const bg = await isi();
   ok(bg.kode === kodeG && kodeG?.[0] === 'G' && bg.kreatif === 'penonton-channel' && bg.campaign === 'yt-lead' && bg.lp === '/service-kasur' && Object.keys(bg).length === 4 && !('adId' in bg), 'beacon kreatif: kode G sama dengan pesan, kreatif huruf kecil, campaign, lp; tanpa adId', JSON.stringify(bg));
   store.clear(); kunjungi('?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=Hook%20Nyeri%20%231'); klik();
-  ok(beacons.length === 1 && (await isi()).kreatif === 'hook-nyeri-1', 'kreatif dirapikan: spasi dan simbol jadi satu tanda hubung');
+  ok(fetches.length === 1 && (await isi()).kreatif === 'hook-nyeri-1', 'kreatif dirapikan: spasi dan simbol jadi satu tanda hubung');
   store.clear(); kunjungi('?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=' + 'a'.repeat(80)); klik();
-  ok(beacons.length === 1 && (await isi()).kreatif.length === 60, 'kreatif dipotong 60 karakter');
+  ok(fetches.length === 1 && (await isi()).kreatif.length === 60, 'kreatif dipotong 60 karakter');
   for (const [q, label] of [
     ['?utm_source=google&utm_medium=video&utm_campaign=yt-lead', 'google video tanpa utm_content'],
     ['?utm_source=google&utm_medium=video&utm_content=%23%23%23', 'utm_content hanya simbol'],
