@@ -509,6 +509,30 @@ console.log('\n[M] Beacon ID iklan Meta + Contact landing');
     store.clear(); kunjungi(q); klik({ contactName: 'Service Kasur' });
     ok(beacons.length === 0 && fetches.length === 0 && events().length === 1 && calls.fbq.length === 1, `tanpa beacon: ${label} (Contact & event tetap 1)`);
   }
+
+  // Google video (YouTube): beacon membawa kreatif = utm_content yang dirapikan, bukan adId
+  console.log('\n[M2] Beacon kreatif iklan Google video');
+  store.clear(); window.location.pathname = '/service-kasur/';
+  kunjungi('?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=Penonton-Channel');
+  klik();
+  const kodeG = KODE_RE.exec(teks(on.buildWaHref('Halo')))?.[1];
+  ok(beacons.length === 1 && beacons[0][0] === 'https://app.sanomatrassehat.com/api/lp/klik' && beacons[0][1].type === 'application/json', 'google video + utm_content: tepat 1 beacon JSON ke /api/lp/klik');
+  const bg = await isi();
+  ok(bg.kode === kodeG && kodeG?.[0] === 'G' && bg.kreatif === 'penonton-channel' && bg.campaign === 'yt-lead' && bg.lp === '/service-kasur' && Object.keys(bg).length === 4 && !('adId' in bg), 'beacon kreatif: kode G sama dengan pesan, kreatif huruf kecil, campaign, lp; tanpa adId', JSON.stringify(bg));
+  store.clear(); kunjungi('?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=Hook%20Nyeri%20%231'); klik();
+  ok(beacons.length === 1 && (await isi()).kreatif === 'hook-nyeri-1', 'kreatif dirapikan: spasi dan simbol jadi satu tanda hubung');
+  store.clear(); kunjungi('?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=' + 'a'.repeat(80)); klik();
+  ok(beacons.length === 1 && (await isi()).kreatif.length === 60, 'kreatif dipotong 60 karakter');
+  for (const [q, label] of [
+    ['?utm_source=google&utm_medium=video&utm_campaign=yt-lead', 'google video tanpa utm_content'],
+    ['?utm_source=google&utm_medium=video&utm_content=%23%23%23', 'utm_content hanya simbol'],
+    ['?gclid=x&utm_source=google&utm_medium=cpc&utm_content=hook-01', 'google cpc (di luar YouTube)'],
+    ['?utm_source=google&utm_medium=organic&utm_content=hook-01', 'google organik'],
+    ['?utm_source=tiktok&utm_medium=video&utm_content=hook-01', 'sumber lain bermedium video'],
+  ]) {
+    store.clear(); kunjungi(q); klik({ contactName: 'Service Kasur' });
+    ok(beacons.length === 0 && fetches.length === 0 && events().length === 1, `tanpa beacon kreatif: ${label}`);
+  }
   globalThis.fetch = fetchAsli;
   store.clear(); window.location.pathname = '/uji-lokal';
 }

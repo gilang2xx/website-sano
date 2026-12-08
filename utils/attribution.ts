@@ -360,31 +360,46 @@ function buatKode(huruf: string): string {
   return huruf + acak;
 }
 
-// ─── ID iklan Meta -> SANSS (bukan lewat pesan WA) ──────────────────────
+// ─── Iklan landing page -> SANSS (bukan lewat pesan WA) ─────────────────
 //
 // Saat klik WA dari sesi iklan Meta yang utm_content-nya ID iklan (angka),
 // kirim satu beacon { kode, adId, campaign, lp } supaya CRM bisa memetakan
-// "(Kode: M....)" di chat ke iklan Meta-nya. Kode = getVisitCode() yang sama
-// dengan yang ditempel buildWaHref. Tanpa data pribadi. Gagal = diam.
+// "(Kode: M....)" di chat ke iklan Meta-nya. Sesi iklan Google video (YouTube,
+// utm_medium=video) mengirim { kode, kreatif, campaign, lp }: kreatif = nama
+// kreatif dari utm_content, untuk "(Kode: G....)". Kode = getVisitCode() yang
+// sama dengan yang ditempel buildWaHref. Tanpa data pribadi. Gagal = diam.
+// Format harus selaras dengan rapikanKlikLp di CRM (services/lpAdTouch.js).
 const LP_KLIK_URL = "https://app.sanomatrassehat.com/api/lp/klik";
 
-export function kirimKlikIklanMeta(): void {
+/** utm_content -> nama kreatif: huruf kecil a-z, 0-9, tanda hubung; maks 60. Kosong bila tak ada yang tersisa. */
+function rapikanKreatif(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60).replace(/-$/, "");
+}
+
+export function kirimKlikIklanLp(): void {
   if (typeof window === "undefined" || !isKodeKunjunganAktif()) return;
   try {
     const ads = getAdParams();
-    const adId = ads.utm_content || "";
-    if (!/^\d{5,25}$/.test(adId)) return;
     const source = String(getStoredRef()?.source || "").toLowerCase();
-    if (source === "google") return;
-    const meta = ["meta", "facebook", "fb"].includes(source)
-      || (ads.utm_source || "").toLowerCase() === "meta"
-      || ads.click_id_type === "fbclid";
-    if (!meta) return;
+    let muatan: { adId: string } | { kreatif: string };
+    if (source === "google") {
+      const kreatif = rapikanKreatif(ads.utm_content || "");
+      if ((ads.utm_medium || "").toLowerCase() !== "video" || !kreatif) return;
+      muatan = { kreatif };
+    } else {
+      const adId = ads.utm_content || "";
+      if (!/^\d{5,25}$/.test(adId)) return;
+      const meta = ["meta", "facebook", "fb"].includes(source)
+        || (ads.utm_source || "").toLowerCase() === "meta"
+        || ads.click_id_type === "fbclid";
+      if (!meta) return;
+      muatan = { adId };
+    }
     const kode = getVisitCode();
     if (!kode) return;
     const body = JSON.stringify({
       kode,
-      adId,
+      ...muatan,
       campaign: (ads.utm_campaign || "").slice(0, 120),
       lp: window.location.pathname.replace(/\/+$/, "") || "/",
     });
