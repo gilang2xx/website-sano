@@ -330,6 +330,8 @@ const KODE_RE = /\(Kode: ([GMTISLRW][ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4})\)$/;
 const teks = (href) => new URL(href).searchParams.get('text');
 globalThis.document = { referrer: '', querySelectorAll: () => [] };
 const kunjungi = (search, referrer = '') => { window.location.search = search; document.referrer = referrer; on.captureAdReferral(); };
+// Tes K sampai M memeriksa bentuk kode TERLIHAT, yaitu yang dipakai perangkat Apple (blok N menguji Android/desktop).
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' }, configurable: true });
 
 // K1: tabel huruf kanal
 {
@@ -541,6 +543,60 @@ console.log('\n[M] Beacon ID iklan Meta + Contact landing');
   ok(fetches.length === 1 && (await isi()).kode === kodeAwal, 'beacon membawa kode yang sama dengan kode di pesan');
   globalThis.fetch = fetchAsli;
   store.clear(); window.location.pathname = '/uji-lokal';
+}
+
+// N: kode kunjungan di DALAM tag tak terlihat untuk Android/desktop; hanya perangkat Apple (dan UA tak dikenal) yang melihat "(Kode: ...)"
+console.log('\n[N] Kode di tag tak terlihat (non-Apple) vs kode terlihat (Apple)');
+{
+  const UA = {
+    android: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0 Mobile Safari/537.36',
+    windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0 Safari/537.36',
+    iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    ipad: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+  };
+  const pakaiUA = (ua) => Object.defineProperty(globalThis, 'navigator', { value: ua === undefined ? undefined : { userAgent: ua }, configurable: true });
+  const ALFA = 'abcdefghijklmnopqrstuvwxyz0123456789-';
+  // Pembaca payload tak terlihat (sama dengan decodePayload di CRM): simbol 63 = pemisah tag | kode
+  const bacaTak = (text) => {
+    const a = text.indexOf('‍‍'); if (a === -1) return null;
+    const b = text.indexOf('⁠⁠', a + 2); if (b === -1) return null;
+    const p = text.slice(a + 2, b); let tag = '', kode = '', sesudah = false;
+    for (let i = 0; i < p.length; i += 6) {
+      const idx = parseInt([...p.slice(i, i + 6)].map((c) => (c === '‌' ? '1' : '0')).join(''), 2);
+      if (idx === 63 && !sesudah) { sesudah = true; continue; }
+      if (sesudah) kode += ALFA[idx]; else tag += ALFA[idx];
+    }
+    return { tag, kode: kode ? kode.toUpperCase() : null };
+  };
+  const pesan = (base = 'Halo Sano') => teks(on.buildWaHref(base));
+  const VIDEO = '?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=penonton-channel';
+
+  for (const [nama, ua] of [['Android', UA.android], ['Windows', UA.windows]]) {
+    pakaiUA(ua); store.clear(); kunjungi(VIDEO);
+    const t = pesan(); const kode = on.getVisitCode(); const isi = bacaTak(t);
+    ok(!t.includes('Kode:'), `${nama}: pesan tanpa "(Kode: ...)" terlihat`, t);
+    ok(isi?.tag === 'google-video-yt-lead' && isi?.kode === kode && kode?.[0] === 'G', `${nama}: tag tak terlihat membawa kode yang sama dengan getVisitCode (G)`, JSON.stringify(isi) + ' ' + kode);
+    ok(t.replace(/[​‌‍⁠]/g, '') === 'Halo Sano', `${nama}: yang tampak ke customer hanya pesan dasar`);
+  }
+  pakaiUA(UA.android); store.clear(); kunjungi('?utm_source=meta&utm_medium=cpc&utm_campaign=tes&utm_content=120200000000000001');
+  { const t = pesan(); const kode = on.getVisitCode(); ok(bacaTak(t)?.kode === kode && kode?.[0] === 'M' && !t.includes('Kode:'), 'Android Meta: kode M di dalam tag'); }
+
+  for (const [nama, ua] of [['iPhone', UA.iphone], ['iPad', UA.ipad], ['Mac', UA.mac], ['UA kosong (navigator tak ada)', undefined]]) {
+    pakaiUA(ua); store.clear(); kunjungi(VIDEO);
+    const t = pesan(); const kode = on.getVisitCode(); const isi = bacaTak(t);
+    ok(KODE_RE.exec(t)?.[1] === kode && kode?.[0] === 'G', `${nama}: kode terlihat di ujung pesan (cadangan tahan iPhone)`, t);
+    ok(isi?.tag === 'google-video-yt-lead' && isi?.kode === null, `${nama}: tag tak terlihat tetap ada, tanpa kode di dalamnya`);
+  }
+
+  pakaiUA(UA.android); store.clear(); kunjungi('');
+  ok(pesan('Halo Sano') === 'Halo Sano', 'Android organik tanpa sumber: pesan persis pesan dasar (tanpa kode W, tanpa tag)');
+  pakaiUA(UA.android); store.clear(); kunjungi('', 'https://www.google.com/');
+  { const t = pesan(); const kode = on.getVisitCode(); ok(kode?.[0] === 'S' && bacaTak(t)?.kode === kode && !t.includes('Kode:'), 'Android organik Google: kode S di dalam tag'); }
+  pakaiUA(UA.android); store.clear(); kunjungi(VIDEO);
+  ok(pesan('Halo (Kode: G2222)').split('Kode:').length === 2, 'pesan dasar yang sudah memuat (Kode: ...) tidak ditambah kode kedua');
+  Object.defineProperty(globalThis, 'navigator', { value: undefined, configurable: true });
+  store.clear();
 }
 
 // ── Penundaan tag pihak ketiga di landing (scripts/prerender.mjs) ──

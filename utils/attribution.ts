@@ -274,15 +274,41 @@ const BIT1 = String.fromCharCode(0x200c);                             // ZERO WI
 const START_MARK = String.fromCharCode(0x200d) + String.fromCharCode(0x200d); // ZERO WIDTH JOINER x2 -> penanda mulai
 const END_MARK = String.fromCharCode(0x2060) + String.fromCharCode(0x2060);   // WORD JOINER x2       -> penanda selesai
 
-function encodeInvisibleTag(tag: string): string {
+// Simbol ke-63 (111111) di luar REF_ALPHABET = pemisah tag | kode kunjungan. Disamakan dengan
+// decodePayload di CRM (leadAttribution.js). Payload tanpa pemisah = format lama.
+const SIMBOL_PEMISAH = 63;
+
+function simbolKeBit(idx: number): string {
+  let out = "";
+  for (const bit of idx.toString(2).padStart(6, "0")) out += bit === "1" ? BIT1 : BIT0;
+  return out;
+}
+
+function encodeInvisibleTag(tag: string, kode?: string): string {
   let payload = "";
   for (const ch of tag) {
     const idx = REF_ALPHABET.indexOf(ch);
     if (idx === -1) continue; // karakter di luar alfabet -- lewati, jangan gagal total
-    const bits = idx.toString(2).padStart(6, "0");
-    for (const bit of bits) payload += bit === "1" ? BIT1 : BIT0;
+    payload += simbolKeBit(idx);
+  }
+  if (kode) {
+    payload += simbolKeBit(SIMBOL_PEMISAH);
+    for (const ch of kode.toLowerCase()) {
+      const idx = REF_ALPHABET.indexOf(ch);
+      if (idx !== -1) payload += simbolKeBit(idx);
+    }
   }
   return START_MARK + payload + END_MARK;
+}
+
+/**
+ * Kode terlihat "(Kode: ...)" hanya untuk perangkat Apple (iPhone/iPad/Mac) dan UA yang tak
+ * terbaca: di sana tag tak terlihat pernah hilang (uji 16 Nov 2026). Perangkat lain membawa
+ * kode di dalam tag tak terlihat, jadi customer tidak melihat apa-apa.
+ */
+function pakaiKodeTerlihat(): boolean {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  return !ua || /iPhone|iPad|iPod|Macintosh/i.test(ua);
 }
 
 /**
@@ -292,10 +318,12 @@ function encodeInvisibleTag(tag: string): string {
  * dikembalikan APA ADANYA -- tidak ada tag tersembunyi yang menempel.
  */
 export function buildWaHref(baseMessage: string, phone: string = "6285187283900"): string {
-  const tag = getRefTag();
-  let pesan = tag ? `${baseMessage}${encodeInvisibleTag(tag)}` : baseMessage;
+  // Kode dulu: getVisitCode() bisa menyimpan referral yang belum tertangkap, supaya getRefTag() ikut terisi.
   const kode = getVisitCode();
-  if (kode && !baseMessage.includes(KODE_PREFIX)) pesan += ` ${KODE_PREFIX}${kode})`;
+  const tag = getRefTag();
+  const terlihat = !!kode && pakaiKodeTerlihat();
+  let pesan = tag ? `${baseMessage}${encodeInvisibleTag(tag, terlihat ? undefined : kode ?? undefined)}` : baseMessage;
+  if (terlihat && !baseMessage.includes(KODE_PREFIX)) pesan += ` ${KODE_PREFIX}${kode})`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(pesan)}`;
 }
 
