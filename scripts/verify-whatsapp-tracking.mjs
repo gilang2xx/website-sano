@@ -530,6 +530,15 @@ console.log('\n[M] Beacon ID iklan Meta + Contact landing');
     store.clear(); kunjungi(q); klik({ contactName: 'Service Kasur' });
     ok(beacons.length === 0 && fetches.length === 0 && events().length === 1, `tanpa beacon kreatif: ${label}`);
   }
+  // Link WA dirender (komponen lazy) sebelum captureAdReferral jalan: kode tidak boleh jatuh ke W lalu
+  // berbeda dari kode beacon (G/M), kalau tidak chat tidak terikat ke beacon.
+  store.clear(); window.location.pathname = '/service-kasur/'; window.location.search = '?utm_source=google&utm_medium=video&utm_campaign=yt-lead&utm_content=hook-01'; document.referrer = '';
+  const kodeAwal = on.getVisitCode();
+  ok(kodeAwal?.[0] === 'G', 'kode diminta sebelum captureAdReferral: berhuruf G, bukan W', String(kodeAwal));
+  on.captureAdReferral();
+  ok(on.getVisitCode() === kodeAwal, 'kode sama setelah captureAdReferral jalan');
+  klik();
+  ok(fetches.length === 1 && (await isi()).kode === kodeAwal, 'beacon membawa kode yang sama dengan kode di pesan');
   globalThis.fetch = fetchAsli;
   store.clear(); window.location.pathname = '/uji-lokal';
 }

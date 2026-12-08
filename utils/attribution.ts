@@ -418,7 +418,13 @@ export function kirimKlikIklanLp(): void {
 export function getVisitCode(): string | null {
   if (!isKodeKunjunganAktif() || typeof window === "undefined" || hydrationPending) return null;
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
+    let raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      // Link WA bisa dirender (komponen lazy) sebelum effect captureAdReferral jalan.
+      // Tangkap dulu supaya kode ikut sumber (G/M...), bukan W yang beda dari beacon.
+      captureAdReferral();
+      raw = sessionStorage.getItem(STORAGE_KEY);
+    }
     if (raw) {
       const ref: RefInfo = JSON.parse(raw);
       if (ref.kode && KODE_VALID.test(ref.kode)) return ref.kode;
