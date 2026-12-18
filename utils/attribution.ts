@@ -111,8 +111,9 @@ export function resolveReferrerChannel(referrer: string): RefInfo | null {
 //
 // Terpisah dari "sano_ref" (yang dipakai tag pesan WA + CRM, formatnya TIDAK
 // diubah). Disimpan per sesi; hanya ditimpa bila URL baru membawa parameter iklan.
-// Nilai MENTAH gclid/gbraid/wbraid/fbclid TIDAK disimpan (kebijakan lama di
-// resolveAdReferral): hanya jenisnya (`click_id_type`).
+// Nilai MENTAH gclid/gbraid/wbraid/fbclid TIDAK disimpan di sini maupun di
+// resolveAdReferral: hanya jenisnya (`click_id_type`). Kode klik Google Ads
+// disimpan terpisah, lihat "Kode klik Google Ads" di bawah.
 const PARAMS_KEY = "sano_ads";
 export type AdParams = Partial<Record<"utm_source" | "utm_medium" | "utm_campaign" | "utm_content" | "utm_term" | "click_id_type", string>>;
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
@@ -146,6 +147,51 @@ export function getAdParams(): AdParams {
   }
 }
 
+// ─── Kode klik Google Ads (gclid/gbraid/wbraid), untuk impor konversi offline ──
+//
+// Disimpan di localStorage 90 hari (masa atribusi Google Ads) supaya pengunjung yang kembali
+// tanpa iklan tetap terhubung ke klik aslinya. Dikirim ke CRM hanya bersama kode kunjungan
+// saat tombol WhatsApp diklik (kirimKodeKlikGoogle); tanpa data pribadi.
+const KODE_KLIK_KEY = "sano_gclid";
+const KODE_KLIK_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const KODE_KLIK_VALID = /^[A-Za-z0-9_-]{10,200}$/;
+const JENIS_KODE_KLIK = ["gclid", "gbraid", "wbraid"] as const;
+export type KodeKlikGoogle = Partial<Record<(typeof JENIS_KODE_KLIK)[number], string>>;
+
+/** Murni (bisa diuji): kode klik Google dari query; yang bentuknya tidak sah dibuang. */
+export function parseKodeKlikGoogle(params: URLSearchParams): KodeKlikGoogle {
+  const out: KodeKlikGoogle = {};
+  for (const k of JENIS_KODE_KLIK) {
+    const v = (params.get(k) || "").trim();
+    if (KODE_KLIK_VALID.test(v)) out[k] = v;
+  }
+  return out;
+}
+
+/** Murni (bisa diuji): isi localStorage -> kode klik yang masih berlaku; kosong bila rusak, tanpa cap waktu, atau lewat 90 hari. */
+export function bacaKodeKlikGoogle(raw: string | null, sekarang: number): KodeKlikGoogle {
+  if (!raw) return {};
+  try {
+    const d = JSON.parse(raw) as Record<string, unknown>;
+    if (typeof d.t !== "number" || sekarang - d.t > KODE_KLIK_TTL_MS) return {};
+    const out: KodeKlikGoogle = {};
+    for (const k of JENIS_KODE_KLIK) {
+      const v = d[k];
+      if (typeof v === "string" && KODE_KLIK_VALID.test(v)) out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Klik iklan baru (URL membawa kode klik) menggantikan yang lama; URL tanpa kode klik tidak menghapus apa pun. */
+function simpanKodeKlikGoogle(): void {
+  const klik = parseKodeKlikGoogle(new URLSearchParams(window.location.search));
+  if (Object.keys(klik).length === 0) return;
+  try { localStorage.setItem(KODE_KLIK_KEY, JSON.stringify({ ...klik, t: Date.now() })); } catch { /* gagal diam-diam */ }
+}
+
 /**
  * Panggil SEKALI per navigasi di root app (Layout.tsx, yang mount sekali
  * dan tidak pernah unmount selama SPA ini hidup).
@@ -153,6 +199,7 @@ export function getAdParams(): AdParams {
 export function captureAdReferral(): void {
   if (typeof window === "undefined") return;
   captureAdParams();
+  simpanKodeKlikGoogle();
   const iklan = resolveAdReferral(new URLSearchParams(window.location.search));
 
   try {
@@ -446,6 +493,27 @@ export function kirimKlikIklanLp(): void {
     });
     // Bukan sendBeacon: JSON lintas-origin memicu preflight OPTIONS, dan POST-nya hilang
     // saat halaman langsung pindah ke WhatsApp. fetch keepalive tetap jalan setelah pindah.
+    fetch(LP_KLIK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, credentials: "omit" }).catch(() => {});
+  } catch {
+    // gagal diam-diam: tidak boleh mengganggu klik WA
+  }
+}
+
+const kodeKlikTerkirim = new Set<string>();
+/** Kirim kode klik Google Ads yang tersimpan beserta kode kunjungan, supaya CRM bisa mengikatnya ke customer begitu chat pertama masuk. */
+export function kirimKodeKlikGoogle(): void {
+  if (typeof window === "undefined" || !isKodeKunjunganAktif()) return;
+  try {
+    const klik = bacaKodeKlikGoogle(localStorage.getItem(KODE_KLIK_KEY), Date.now());
+    if (Object.keys(klik).length === 0) return;
+    const kode = getVisitCode();
+    if (!kode) return;
+    const kunci = kode + JSON.stringify(klik);
+    if (kodeKlikTerkirim.has(kunci)) return;
+    kodeKlikTerkirim.add(kunci);
+    // Path dirapikan ke bentuk yang diterima CRM (huruf, angka, _ - /; maks 79) supaya artikel berslug panjang tidak membuang kode klik.
+    const lp = (window.location.pathname.replace(/\/+$/, "") || "/").replace(/[^A-Za-z0-9_\-/]/g, "-").slice(0, 79);
+    const body = JSON.stringify({ kode, ...klik, campaign: (getAdParams().utm_campaign || "").slice(0, 120), lp });
     fetch(LP_KLIK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, credentials: "omit" }).catch(() => {});
   } catch {
     // gagal diam-diam: tidak boleh mengganggu klik WA

@@ -328,6 +328,7 @@ const KebijakanPrivasi: React.FC = () => {
                   <><strong>Data aktivitas situs:</strong> halaman yang dikunjungi, waktu kunjungan, sumber rujukan (misalnya dari Google, Instagram, atau iklan), dan tombol yang diklik — termasuk klik tombol WhatsApp.</>,
                   <><strong>Pengenal cookie iklan</strong> seperti <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">_fbp</code> dan <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">_fbc</code> dari Meta, serta pengenal serupa dari Google dan TikTok.</>,
                   <><strong>Parameter kampanye</strong> (UTM) pada tautan iklan, untuk mengetahui kampanye mana yang membawa Kamu ke situs kami.</>,
+                  <><strong>Kode klik iklan Google</strong> (<code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">gclid</code>, <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">gbraid</code>, atau <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs">wbraid</code>) pada tautan iklan. Kode ini disimpan di perangkat Kamu hingga 90 hari dan kami kirim ke sistem kami saat Kamu menekan tombol WhatsApp, lalu dikaitkan dengan percakapan Kamu supaya kami tahu iklan mana yang berujung pesanan. Kode ini tidak memuat nama atau nomor Kamu.</>,
                 ]}
               />
 
@@ -476,6 +477,7 @@ const KebijakanPrivasi: React.FC = () => {
                   <><strong>Catatan transaksi dan pembukuan:</strong> disimpan sesuai kewajiban perundang-undangan di bidang perpajakan dan dokumen perusahaan.</>,
                   <><strong>Foto sebelum-sesudah pengerjaan:</strong> disimpan sebagai dokumentasi mutu. Foto hanya kami publikasikan sebagai portofolio jika Kamu memberikan izin terlebih dahulu, dan tanpa menampilkan identitas maupun alamat Kamu.</>,
                   <><strong>Data cookie dan analitik:</strong> mengikuti masa berlaku masing-masing cookie, umumnya antara beberapa hari hingga dua tahun.</>,
+                  <><strong>Kode klik iklan Google:</strong> disimpan di perangkat Kamu maksimal <strong>90 hari</strong>, lalu tidak dipakai lagi.</>,
                 ]}
               />
               <p>

@@ -1,4 +1,4 @@
-import { getAdParams, kirimKlikIklanLp } from './attribution';
+import { getAdParams, kirimKlikIklanLp, kirimKodeKlikGoogle } from './attribution';
 
 // Guard shared by every WhatsApp button so one real user click can never
 // push the click_whatsapp event to the dataLayer more than once, even if
@@ -87,6 +87,7 @@ export function trackWhatsAppClick(eventLabel: string, meta: WhatsAppTrackingMet
   w.dataLayer = w.dataLayer || [];
   w.dataLayer.push(payload);
   kirimKlikIklanLp();
+  kirimKodeKlikGoogle();
 
   if (meta.contactName) {
     if (w.fbq) {
