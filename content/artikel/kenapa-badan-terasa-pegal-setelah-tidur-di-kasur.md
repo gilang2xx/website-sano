@@ -3,6 +3,7 @@ title: Kenapa Badan Terasa Pegal Setelah Tidur di Kasur?
 category: Edukasi
 author: KLINIK MATRAS by SANO CARE
 date: 2026-11-29
+updatedAt: 2026-12-20
 image: /uploads/kenapa-badan-terasa-pegal-setelah-tidur-di-kasur.jpg
 desc: " Badan pegal setelah tidur bisa mengganggu aktivitas. Kenali penyebabnya
   dan cara mengevaluasi posisi tidur serta kondisi kasur agar lebih nyaman."
