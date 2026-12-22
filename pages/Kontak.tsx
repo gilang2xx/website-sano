@@ -1,15 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, MapPin, Mail, Clock, Send, CheckCircle2, AlertCircle } from 'lucide-react';
-import { submitConsultationLead } from '../utils/leadTracking';
+import { Phone, MapPin, Mail, Clock, Camera } from 'lucide-react';
+import WhatsAppLink from '../components/WhatsAppLink';
 import { useSEO } from '../hooks/useSEO';
-
-type SubmitStatus = 'idle' | 'submitting' | 'success' | 'validation_error' | 'submit_error';
-
-const SERVICE_TYPES = [
-  { value: 'klinik_matras', label: 'Klinik Matras' },
-  { value: 'klinik_sofa', label: 'Klinik Sofa' },
-];
 
 const Kontak: React.FC = () => {
   useSEO({
@@ -17,51 +10,6 @@ const Kontak: React.FC = () => {
     description: 'Konsultasi service dan perbaikan kasur di Klinik Matras by SANO CARE: kirim foto kasur via WhatsApp atau kunjungi workshop kami di Pancoran Mas, Depok.',
     path: '/kontak',
   });
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    city: '',
-    serviceType: SERVICE_TYPES[0].value,
-    message: '',
-  });
-  const [status, setStatus] = useState<SubmitStatus>('idle');
-
-  const handleChange = (field: keyof typeof form) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
-  ) => {
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!form.name.trim() || !form.email.trim() || !form.phone.trim()) {
-      setStatus('validation_error');
-      return;
-    }
-
-    setStatus('submitting');
-
-    const result = await submitConsultationLead({
-      name: form.name.trim(),
-      firstName: form.name.trim().split(' ')[0],
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      city: form.city.trim(),
-      leadType: 'consultation_form',
-      serviceType: form.serviceType,
-      message: form.message.trim(),
-    });
-
-    if (result.ok) {
-      setStatus('success');
-      setForm({ name: '', email: '', phone: '', city: '', serviceType: SERVICE_TYPES[0].value, message: '' });
-    } else {
-      setStatus('submit_error');
-    }
-  };
-
   return (
     <div className="pb-24">
       <section className="bg-bg-surface text-white py-20">
@@ -97,36 +45,17 @@ const Kontak: React.FC = () => {
                  </div>
               </div>
               <div className="p-10 lg:p-16 bg-white dark:bg-bg-dark">
-                 <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-8">Konsultasi Gratis</h2>
-                 <form className="space-y-6" onSubmit={handleSubmit}>
-                    <div><label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Nama Lengkap</label><input required name="name" type="text" value={form.name} onChange={handleChange('name')} className="w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-bg-surface border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none transition-all" /></div>
-                    <div><label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Email</label><input required name="email" type="email" value={form.email} onChange={handleChange('email')} className="w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-bg-surface border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none transition-all" /></div>
-                    <div><label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Nomor WhatsApp</label><input required name="phone" type="tel" value={form.phone} onChange={handleChange('phone')} className="w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-bg-surface border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none transition-all" /></div>
-                    <div><label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Kota</label><input name="city" type="text" value={form.city} onChange={handleChange('city')} className="w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-bg-surface border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none transition-all" /></div>
-                    <div>
-                      <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Layanan yang Diminati</label>
-                      <select value={form.serviceType} onChange={handleChange('serviceType')} className="w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-bg-surface border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none transition-all">
-                        {SERVICE_TYPES.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div><label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Kondisi Kasur / Keluhan</label><textarea rows={4} value={form.message} onChange={handleChange('message')} className="w-full px-4 py-3 rounded-lg bg-slate-50 dark:bg-bg-surface border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none transition-all"></textarea></div>
-
-                    {status === 'success' && (
-                      <div className="flex items-center gap-2 text-green-600 dark:text-green-400 text-sm font-bold"><CheckCircle2 size={18} /> Terima kasih! Tim kami akan segera menghubungi Anda.</div>
-                    )}
-                    {status === 'validation_error' && (
-                      <div className="flex items-center gap-2 text-red-600 dark:text-red-400 text-sm font-bold"><AlertCircle size={18} /> Mohon lengkapi Nama, Email, dan Nomor WhatsApp.</div>
-                    )}
-                    {status === 'submit_error' && (
-                      <div className="flex items-center gap-2 text-red-600 dark:text-red-400 text-sm font-bold"><AlertCircle size={18} /> Gagal mengirim data. Silakan coba lagi atau hubungi kami langsung via WhatsApp.</div>
-                    )}
-
-                    <button type="submit" disabled={status === 'submitting'} className="w-full bg-primary hover:bg-primary-dark disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-4 rounded-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2">
-                      {status === 'submitting' ? 'Mengirim...' : 'Kirim Konsultasi'} <Send size={18} />
-                    </button>
-                 </form>
+                 <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">Konsultasi Gratis</h2>
+                 <p className="text-slate-600 dark:text-slate-300 mb-8">Foto kasur dan cerita keluhannya lebih cepat dinilai lewat WhatsApp. Satu tombol, chat langsung terbuka dengan tim Klinik Matras.</p>
+                 <WhatsAppLink
+                   message="Halo Sano, saya ingin konsultasi service kasur. Saya kirim foto kondisi kasurnya."
+                   eventLabel="Kontak WA - Konsultasi"
+                   buttonId="kontak-konsultasi-wa"
+                   placement="cta"
+                   className="w-full bg-primary hover:bg-primary-dark text-white font-bold py-4 rounded-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
+                 >
+                   <Camera size={20} /> Kirim Foto Kasur via WhatsApp
+                 </WhatsAppLink>
               </div>
            </div>
         </div>
