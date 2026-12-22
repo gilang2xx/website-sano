@@ -11,6 +11,7 @@ RewriteCond %{HTTP_HOST} ^www\.sanomatrassehat\.com$ [NC]
 RewriteRule ^(.*)$ https://sanomatrassehat.com/$1 [R=301,L]
 
 # /admin/ tetap pakai slash (folder CMS, config.yml dimuat relatif); tanpa ini terjadi loop redirect
+RewriteRule ^admin$ /admin/ [R=301,L]
 RewriteRule ^admin/$ /admin/index.html [L]
 
 # /halaman/ -> /halaman (padanan vercel.json)
