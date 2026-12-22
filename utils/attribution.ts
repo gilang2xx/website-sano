@@ -185,6 +185,14 @@ export function bacaKodeKlikGoogle(raw: string | null, sekarang: number): KodeKl
   }
 }
 
+function adaKodeKlikTersimpan(): boolean {
+  try {
+    return Object.keys(bacaKodeKlikGoogle(localStorage.getItem(KODE_KLIK_KEY), Date.now())).length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Klik iklan baru (URL membawa kode klik) menggantikan yang lama; URL tanpa kode klik tidak menghapus apa pun. */
 function simpanKodeKlikGoogle(): void {
   const klik = parseKodeKlikGoogle(new URLSearchParams(window.location.search));
@@ -382,7 +390,12 @@ export function buildWaHref(baseMessage: string, phone: string = "6285187283900"
   const kode = getVisitCode();
   const tag = getRefTag();
   const terlihat = !!kode && pakaiKodeTerlihat();
-  let pesan = tag ? `${baseMessage}${encodeInvisibleTag(tag, terlihat ? undefined : kode ?? undefined, gayaTag())}` : baseMessage;
+  // Pengunjung kembali tanpa sumber baru tapi dengan gclid tersimpan: kode W-nya ikut dikirim ke CRM bersama gclid,
+  // jadi harus ada di pesan juga (tag tanpa nama kampanye, hanya kode), kalau tidak CRM tak bisa mengikat gclid ke chat.
+  const hanyaKode = !tag && !!kode && !terlihat && adaKodeKlikTersimpan();
+  let pesan = tag
+    ? `${baseMessage}${encodeInvisibleTag(tag, terlihat ? undefined : kode ?? undefined, gayaTag())}`
+    : hanyaKode ? `${baseMessage}${encodeInvisibleTag("", kode ?? undefined, gayaTag())}` : baseMessage;
   if (terlihat && !baseMessage.includes(KODE_PREFIX)) pesan += ` ${KODE_PREFIX}${kode})`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(pesan)}`;
 }

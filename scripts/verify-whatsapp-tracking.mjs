@@ -610,6 +610,27 @@ console.log('\n[N] Kode di tag tak terlihat (non-Apple) vs kode terlihat (Apple)
   { const t = pesan(); const kode = on.getVisitCode(); ok(kode?.[0] === 'S' && bacaTak(t)?.kode === kode && !t.includes('Kode:'), 'Android organik Google: kode S di dalam tag'); }
   pakaiUA(UA.android); store.clear(); kunjungi(VIDEO);
   ok(pesan('Halo (Kode: G2222)').split('Kode:').length === 2, 'pesan dasar yang sudah memuat (Kode: ...) tidak ditambah kode kedua');
+
+  // Pengunjung kembali dalam 90 hari dengan gclid tersimpan (localStorage), tanpa sumber baru: kode W yang
+  // dikirim ke CRM bersama gclid harus ikut di pesan WA, kalau tidak CRM tidak bisa mengikat gclid itu ke chat.
+  const lstore = new Map();
+  globalThis.localStorage = { getItem: (k) => (lstore.has(k) ? lstore.get(k) : null), setItem: (k, v) => lstore.set(k, String(v)), removeItem: (k) => lstore.delete(k) };
+  const gclidTersimpan = (umurMs = 1000) => lstore.set('sano_gclid', JSON.stringify({ gclid: 'UJI-GCLID-0123456789', t: Date.now() - umurMs }));
+  for (const [nama, ua, gaya] of [['Android', UA.android, 'standar'], ['Windows', UA.windows, 'standar'], ['iPhone', UA.iphone, 'apple']]) {
+    pakaiUA(ua); store.clear(); lstore.clear(); gclidTersimpan(); kunjungi('');
+    const t = pesan('Halo Sano'); const kode = on.getVisitCode(); const isi = bacaTak(t, gaya);
+    ok(kode?.[0] === 'W' && isi?.kode === kode && isi?.tag === '', `${nama}: pengunjung kembali dengan gclid tersimpan: kode W ada di tag tak terlihat`, JSON.stringify(isi) + ' ' + kode);
+    ok(!t.includes('Kode:') && t.startsWith('Halo Sano'), `${nama}: pengunjung kembali: tidak ada "(Kode: ...)" terlihat`, t);
+  }
+  pakaiUA(UA.android); store.clear(); lstore.clear(); gclidTersimpan(91 * 24 * 60 * 60 * 1000); kunjungi('');
+  ok(pesan('Halo Sano') === 'Halo Sano', 'gclid tersimpan sudah lewat 90 hari: pesan persis pesan dasar (tanpa kode W)');
+  pakaiUA(UA.android); store.clear(); lstore.clear(); kunjungi('');
+  ok(pesan('Halo Sano') === 'Halo Sano', 'tanpa gclid tersimpan: pesan persis pesan dasar (tanpa kode W)');
+  pakaiUA(UA.android); store.clear(); lstore.clear(); gclidTersimpan(); kunjungi(VIDEO);
+  { const t = pesan(); const kode = on.getVisitCode(); ok(bacaTak(t)?.tag === 'google-video-yt-lead' && bacaTak(t)?.kode === kode && kode?.[0] === 'G', 'gclid tersimpan + sumber iklan baru: tetap tag kampanye + kode G (tidak berubah)'); }
+  pakaiUA(undefined); store.clear(); lstore.clear(); gclidTersimpan(); kunjungi('');
+  { const t = pesan(); const kode = on.getVisitCode(); ok(KODE_RE.exec(t)?.[1] === kode && kode?.[0] === 'W' && bacaTak(t) === null, 'UA kosong + gclid tersimpan: kode W terlihat di ujung, tanpa tag tak terlihat tambahan', t); }
+  delete globalThis.localStorage;
   Object.defineProperty(globalThis, 'navigator', { value: undefined, configurable: true });
   store.clear();
 }
