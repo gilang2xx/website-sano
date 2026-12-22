@@ -1,0 +1,35 @@
+# Hosting Hostinger (LiteSpeed) tidak membaca vercel.json; padanannya ada di berkas ini.
+Options -Indexes
+DirectorySlash Off
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+
+# www -> apex (hanya untuk domain asli, supaya URL sementara Hostinger tetap bisa dites)
+RewriteCond %{HTTP_HOST} ^www\.sanomatrassehat\.com$ [NC]
+RewriteRule ^(.*)$ https://sanomatrassehat.com/$1 [R=301,L]
+
+# /admin/ tetap pakai slash (folder CMS, config.yml dimuat relatif); tanpa ini terjadi loop redirect
+RewriteRule ^admin/$ /admin/index.html [L]
+
+# /halaman/ -> /halaman (padanan vercel.json)
+RewriteCond %{REQUEST_URI} ^/(.+)/$
+RewriteRule ^ /%1 [R=301,L]
+
+# /halaman -> /halaman/index.html (prerender), tanpa redirect
+RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} !-f
+RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
+RewriteRule ^(.+)$ /$1/index.html [L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(jpe?g|png|webp|svg|ico|mp4|webm|mov|woff2?)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+</IfModule>
