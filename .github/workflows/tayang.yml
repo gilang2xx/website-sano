@@ -3,7 +3,7 @@ name: Tayangkan website
 on:
   push:
     branches: [main]
-    # Hanya perubahan konten dari CMS. Perubahan kode dirilis lewat tombol Run workflow.
+    # Dipicu perubahan konten, tapi seluruh main ikut tayang: main hanya boleh berisi kode yang siap tayang.
     paths: ['content/**', 'public/uploads/**']
   workflow_dispatch:
 
