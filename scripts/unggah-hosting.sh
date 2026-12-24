@@ -2,7 +2,6 @@
 # Unggah dist/ ke public_html hosting lewat FTPS. Butuh FTP_HOST, FTP_USER, FTP_PASSWORD; FTP_DIR opsional.
 set -euo pipefail
 : "${FTP_HOST:?}" "${FTP_USER:?}" "${FTP_PASSWORD:?}"
-dir="${FTP_DIR:-.}"
 # Build setengah jadi tidak boleh menimpa situs.
 test -s dist/index.html
 test -s dist/sitemap.xml
@@ -16,7 +15,11 @@ ftp() {
 }
 
 # mirror --delete di folder yang salah menghapus berkas lain, jadi folder tujuan harus sudah berisi situs ini.
-ftp "cls '$dir/sitemap.xml' '$dir/admin/config.yml'" >/dev/null
+dir=''
+for calon in ${FTP_DIR:-public_html . domains/sanomatrassehat.com/public_html}; do
+  if ftp "cls '$calon/sitemap.xml' '$calon/admin/config.yml'" >/dev/null 2>&1; then dir="$calon"; break; fi
+done
+[ -n "$dir" ] || { echo "Folder situs tidak ditemukan di FTP, atau login gagal. Isi variabel FTP_DIR." >&2; exit 1; }
 
 # Aset bernama sidik jadi naik dulu, baru HTML yang menunjuknya.
 ftp "mirror -R dist/assets '$dir/assets'"
