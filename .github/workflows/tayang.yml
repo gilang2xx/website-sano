@@ -1,0 +1,43 @@
+name: Tayangkan website
+
+on:
+  push:
+    branches: [main]
+    # Hanya perubahan konten dari CMS. Perubahan kode dirilis lewat tombol Run workflow.
+    paths: ['content/**', 'public/uploads/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tayang-website
+
+jobs:
+  tayang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          # Tanpa ini kiriman gclid ke CRM terbuang dari bundel.
+          VITE_KODE_KUNJUNGAN: 'on'
+          # Boleh kosong: ulasan Google memakai avatar huruf.
+          GOOGLE_PLACES_API_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+      - run: node scripts/verify-whatsapp-tracking.mjs
+      - run: node scripts/verify-click-ids.mjs
+      - run: sudo apt-get update && sudo apt-get install -y lftp
+      - run: bash scripts/unggah-hosting.sh
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ vars.FTP_DIR }}
+      - name: Cek situs sesudah unggah
+        run: for p in / /kontak /admin/; do curl -fsS -o /dev/null "https://sanomatrassehat.com$p"; done
