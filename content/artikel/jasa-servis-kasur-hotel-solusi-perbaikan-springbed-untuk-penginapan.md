@@ -16,8 +16,6 @@ desc: Kasur hotel mulai amblas? per sudah lemah? busanya tipis/rusak? Ambil
 * Tahapan menggunakan jasa servis kasur SANO, mulai dari konsultasi WhatsApp, survei jika diperlukan, penjemputan, pengerjaan, hingga pengantaran kembali.
 * Hal-hal yang perlu diketahui pengelola hotel sebelum menggunakan layanan servis kasur.
 
-
-
 Kondisi kasur merupakan salah satu fasilitas yang ikut menentukan kenyamanan tamu selama menginap. Kasur yang mulai amblas, pegasnya melemah, lapisan busanya menipis, atau kain pelapisnya rusak dapat mengurangi kenyamanan penggunaan kamar. Jika masalah tersebut ditemukan pada beberapa kamar sekaligus, pengelola hotel perlu mempertimbangkan solusi perbaikan yang sesuai.
 
 Jasa servis kasur hotel dapat menjadi salah satu pilihan sebelum pengelola memutuskan mengganti seluruh kasur dengan yang baru. Melalui layanan servis, bagian kasur yang mengalami kerusakan dapat diperiksa dan ditangani sesuai kondisinya. SANO Care menyediakan layanan perbaikan dan restorasi kasur yang juga dapat dimanfaatkan oleh hotel, penginapan, serta pengelola properti.
