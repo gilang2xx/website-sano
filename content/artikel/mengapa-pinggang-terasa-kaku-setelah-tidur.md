@@ -42,6 +42,8 @@ Kondisi kasur dapat menjadi salah satu faktor yang perlu diperhatikan ketika ses
 
 Namun, kasur yang terasa terlalu keras maupun terlalu empuk juga belum tentu cocok untuk semua orang. Hal terpenting adalah kesesuaian antara karakteristik kasur, bentuk tubuh, dan kebutuhan pengguna.
 
+> #### Baca Juga: **[Kasur Amblas: Penyebab, Cara Mengatasi, dan Kapan Diganti](https://sanomatrassehat.com/artikel/kasur-amblas-penyebab-cara-mengatasi-dan-kapan-diganti)**
+
 ## **Bagaimana Kondisi Kasur Dapat Memengaruhi Kenyamanan Pinggang?**
 
 Ketika seseorang berbaring, permukaan kasur menjadi tempat tubuh bertumpu. Karena itu, kondisi permukaan dan struktur bagian dalam kasur dapat memengaruhi kenyamanan selama tidur. Ada beberapa kondisi kasur yang layak diperiksa jika pinggang sering terasa kaku setelah bangun.
@@ -109,6 +111,8 @@ Tujuannya bukan sekadar membuat kasur lebih keras atau lebih empuk, melainkan me
 Di SANO, prinsip yang digunakan adalah **Kasur Sehat = Kasur Pas**. Artinya, kasur perlu memiliki karakteristik yang sesuai dengan kebutuhan pengguna, bukan mengikuti anggapan bahwa satu tingkat kekerasan cocok untuk semua orang.
 
 Informasi mengenai layanan tersebut dapat dilihat melalui halaman Klinik Matras.
+
+> #### Baca Juga: **[Upgrade Kasur: Solusi Membuat Kasur Lama Lebih Nyaman dan Menopang Tubuh](https://sanomatrassehat.com/artikel/upgrade-kasur-solusi-membuat-kasur-lama-lebih-nyaman-dan-menopang-tubuh)**
 
 ## **Kapan Sebaiknya Memeriksakan Keluhan Pinggang?**
 
