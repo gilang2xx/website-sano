@@ -3,6 +3,7 @@ title: "Biaya Modifikasi Kasur: Faktor yang Mempengaruhi Harga"
 category: Edukasi
 author: KLINIK MATRAS by SANO CARE
 date: 2026-12-07
+updatedAt: 2026-12-31
 image: /uploads/biaya-modifikasi-kasur-faktor-yang-mempengaruhi-harga.jpg
 desc: >
   Ingin memodifikasi kasur lama? Kenali jenis upgrade, faktor penentu biaya, dan
