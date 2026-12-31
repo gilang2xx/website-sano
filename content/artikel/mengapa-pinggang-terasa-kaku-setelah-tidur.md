@@ -3,6 +3,7 @@ title: Mengapa Pinggang Terasa Kaku Setelah Tidur?
 category: Edukasi
 author: KLINIK MATRAS by SANO CARE
 date: 2026-11-30
+updatedAt: 2026-12-30
 image: /uploads/mengapa-pinggang-terasa-kaku-setelah-tidur.jpg
 desc: >
   Pinggang kaku saat bangun tidur jangan diabaikan jika terus berulang. Kenali
